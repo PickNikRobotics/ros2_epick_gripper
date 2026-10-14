@@ -10,7 +10,8 @@
                        grip_max_vacuum_pressure:=-60
                        grip_min_vacuum_pressure:=-10
                        grip_timeout:=25.0
-                       release_timeout:=2.0">
+                       release_timeout:=2.0
+                       publish_gripper_joint_state:=false">
 
     <ros2_control name="${name}" type="system">
       <hardware>
@@ -67,16 +68,12 @@
         <state_interface name="object_detection_status"/>
       </gpio>
 
-      <!--
-        A `<joint name="gripper">` state interface was published here in earlier
-        distros to mirror the grip state as a joint position. ros2_control on
-        Jazzy validates every <joint> in a <ros2_control> block against a real
-        joint in the kinematic URDF and aborts load_and_initialize_components
-        with "Joint 'gripper' not found in URDF" when it is absent (the epick is
-        a vacuum gripper with no kinematic DOF). The value duplicated the
-        gripper/grip_cmd GPIO state interface and no controller consumed it, so
-        the joint interface is dropped. Consume gripper/grip_cmd for grip state.
-      -->
+      <!-- Mirrors the gripper/grip_cmd state interface as a joint position. Needs a movable URDF joint named "gripper", or ros2_control aborts at startup. -->
+      <xacro:if value="${publish_gripper_joint_state}">
+        <joint name="gripper">
+          <state_interface name="position"/>
+        </joint>
+      </xacro:if>
 
     </ros2_control>
 
