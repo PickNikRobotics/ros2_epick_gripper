@@ -11,7 +11,8 @@
                        grip_min_vacuum_pressure:=-10
                        grip_timeout:=25.0
                        release_timeout:=2.0
-                       publish_gripper_joint_state:=false">
+                       publish_gripper_joint_state:=false
+                       publish_seal_joint_state:=false">
 
     <ros2_control name="${name}" type="system">
       <hardware>
@@ -71,6 +72,13 @@
       <!-- Mirrors the gripper/grip_cmd state interface as a joint position. Needs a movable URDF joint named "gripper", or ros2_control aborts at startup. -->
       <xacro:if value="${publish_gripper_joint_state}">
         <joint name="gripper">
+          <state_interface name="position"/>
+        </joint>
+      </xacro:if>
+
+      <!-- Publishes the suction seal as a joint position: 1.0 while object_detection_status reports an object detected, 0.0 otherwise. Needs a movable URDF joint named "suction_cup_epick", or ros2_control aborts at startup. -->
+      <xacro:if value="${publish_seal_joint_state}">
+        <joint name="suction_cup_epick">
           <state_interface name="position"/>
         </joint>
       </xacro:if>

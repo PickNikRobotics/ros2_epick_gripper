@@ -85,11 +85,23 @@ Below is a sample configuration that outlines various parameters for this interf
         <state_interface name="position"/>
       </joint>
 
+      <!--
+        This is optional configuration if you want to publish whether the
+        suction cup holds an object as a joint state interface.
+        1.0 = object detected at minimum or maximum pressure
+        0.0 = otherwise
+      -->
+      <joint name="suction_cup_epick">
+        <state_interface name="position"/>
+      </joint>
+
     </ros2_control>
 
 </xacro:macro>
 </robot>
 ```
+
+Each optional joint needs a movable URDF joint of the same name, or ros2_control aborts at startup. The `epick_driver_ros2_control` macro declares them for you with `publish_gripper_joint_state` and `publish_seal_joint_state`.
 
 The hardware interface exposes a command interface labeled `grip_cmd` for gripping and releasing operations. Assigning the value of 1.0 to this command interface initiates the gripping action, while a value of 0.0 triggers the release mechanism.
 

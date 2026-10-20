@@ -71,3 +71,11 @@ target_include_directories(test_data_utils
     PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
 )
 target_link_libraries(test_data_utils epick_driver)
+
+###############################################################################
+# test_default_driver_utils
+
+ament_add_gmock(test_default_driver_utils
+    test_default_driver_utils.cpp
+)
+target_link_libraries(test_default_driver_utils epick_driver)

@@ -202,6 +202,14 @@ TEST(TestEpickGripperHardwareInterface, grip)
   gripper_joint.state_interfaces = { position_state };
   hardware_info.joints.push_back(gripper_joint);
 
+  // Append the optional suction_cup_epick joint the same way. Its position is 1.0 while the driver reports an object
+  // detected.
+  hardware_interface::ComponentInfo seal_joint;
+  seal_joint.name = "suction_cup_epick";
+  seal_joint.type = "joint";
+  seal_joint.state_interfaces = { position_state };
+  hardware_info.joints.push_back(seal_joint);
+
   // Load the component. Jazzy's import_component takes a HardwareComponentParams
   // carrying the HardwareInfo plus the clock and logger.
   const auto clock = make_test_clock();
@@ -222,6 +230,7 @@ TEST(TestEpickGripperHardwareInterface, grip)
   EXPECT_THAT(rm.command_interface_keys(), Contains(Eq("gripper/grip_cmd")));
   EXPECT_THAT(rm.state_interface_keys(), Contains(Eq("gripper/grip_cmd")));
   EXPECT_THAT(rm.state_interface_keys(), Contains(Eq("gripper/position")));
+  EXPECT_THAT(rm.state_interface_keys(), Contains(Eq("suction_cup_epick/position")));
 
   // The gripper/grip_cmd GPIO interface is intended to be used as a boolean.
   // Unfortunately, because of limitations of ros2_controls, it is implemented
@@ -245,6 +254,11 @@ TEST(TestEpickGripperHardwareInterface, grip)
   hardware_interface::LoanedStateInterface gripper_joint_state_interface = rm.claim_state_interface("gripper/position");
   ASSERT_TRUE(is_false(gripper_joint_state_interface.get_optional().value()));
 
+  // Claim the seal joint state interface.
+  hardware_interface::LoanedStateInterface seal_joint_state_interface =
+      rm.claim_state_interface("suction_cup_epick/position");
+  ASSERT_TRUE(is_false(seal_joint_state_interface.get_optional().value()));
+
   // Ask the gripper to grip.
   ASSERT_TRUE(gripper_gpio_command_interface.set_value(1.0));
   rm.write(rclcpp::Time{}, rclcpp::Duration::from_seconds(0));
@@ -259,6 +273,14 @@ TEST(TestEpickGripperHardwareInterface, grip)
   // Test the content of the optional joint.
   ASSERT_TRUE(is_true(gripper_joint_state_interface.get_optional().value()));
 
+  // The fake driver reports an object detected while gripping.
+  auto gripper_sealed = [&]() {
+    rm.read(rclcpp::Time{}, rclcpp::Duration::from_seconds(0));
+    return is_true(seal_joint_state_interface.get_optional().value());
+  };
+  ASSERT_TRUE(wait_for_condition(gripper_sealed, std::chrono::milliseconds(500)))
+      << "Timeout exceeded waiting for the seal joint to report a seal.";
+
   // Ask the gripper to release.
   ASSERT_TRUE(gripper_gpio_command_interface.set_value(0.0));
   rm.write(rclcpp::Time{}, rclcpp::Duration::from_seconds(0));
@@ -272,6 +294,13 @@ TEST(TestEpickGripperHardwareInterface, grip)
 
   // Test the content of the optional joint.
   ASSERT_TRUE(is_false(gripper_joint_state_interface.get_optional().value()));
+
+  auto gripper_unsealed = [&]() {
+    rm.read(rclcpp::Time{}, rclcpp::Duration::from_seconds(0));
+    return is_false(seal_joint_state_interface.get_optional().value());
+  };
+  ASSERT_TRUE(wait_for_condition(gripper_unsealed, std::chrono::milliseconds(500)))
+      << "Timeout exceeded waiting for the seal joint to report no seal.";
 
   // Deactivate the hardware.
   rclcpp_lifecycle::State inactive_state{ lifecycle_msgs::msg::State::PRIMARY_STATE_INACTIVE,

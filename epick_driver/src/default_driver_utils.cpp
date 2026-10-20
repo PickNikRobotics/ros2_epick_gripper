@@ -304,6 +304,12 @@ const std::string object_detection_to_string(const ObjectDetectionStatus object_
   return map.at(object_detection);
 }
 
+bool is_sealed(const ObjectDetectionStatus object_detection)
+{
+  return object_detection == ObjectDetectionStatus::ObjectDetectedAtMinPressure ||
+         object_detection == ObjectDetectionStatus::ObjectDetectedAtMaxPressure;
+}
+
 double object_detection_to_double(const ObjectDetectionStatus object_detection)
 {
   // clang-format off

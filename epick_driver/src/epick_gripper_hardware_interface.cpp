@@ -52,6 +52,8 @@ constexpr auto kGripStateInterfacename = "grip_cmd";
 
 constexpr auto kObjectDetectionStateInterfaceName = "object_detection_status";
 
+constexpr auto kSealJointName = "suction_cup_epick";
+
 constexpr auto kGripperCommsLoopPeriod = std::chrono::milliseconds{ 10 };
 
 using epick_driver::hardware_interface_utils::get_gpios_command_interface;
@@ -167,6 +169,13 @@ std::vector<hardware_interface::StateInterface> EpickGripperHardwareInterface::e
       state_interfaces.emplace_back(hardware_interface::StateInterface(
           kGripperPrefixName, hardware_interface::HW_IF_POSITION, &gripper_status_.grip_cmd));
     }
+
+    // Exported only when the URDF declares the suction_cup_epick joint.
+    if (get_joints_state_interface(kSealJointName, hardware_interface::HW_IF_POSITION, info_).has_value())
+    {
+      state_interfaces.emplace_back(hardware_interface::StateInterface(
+          kSealJointName, hardware_interface::HW_IF_POSITION, &gripper_status_.seal));
+    }
   }
   catch (const std::exception& ex)
   {
@@ -258,6 +267,7 @@ hardware_interface::return_type EpickGripperHardwareInterface::read([[maybe_unus
   {
     gripper_status_.grip_cmd = safe_gripper_status_.grip_cmd.load();
     gripper_status_.object_detection_status = safe_gripper_status_.object_detection_status.load();
+    gripper_status_.seal = safe_gripper_status_.seal.load();
   }
   catch (const std::exception& ex)
   {
@@ -301,6 +311,7 @@ void EpickGripperHardwareInterface::background_task()
       const auto status = driver_->get_status();
       safe_gripper_status_.object_detection_status.store(
           default_driver_utils::object_detection_to_double(status.object_detection_status));
+      safe_gripper_status_.seal.store(default_driver_utils::is_sealed(status.object_detection_status) ? 1.0 : 0.0);
 
       // If the gripper or release command is successful, the gripper_cmd state
       // interface value will follow the gripper_cmd command interface value.

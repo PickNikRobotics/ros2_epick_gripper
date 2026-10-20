@@ -194,6 +194,13 @@ const std::string object_detection_to_string(const ObjectDetectionStatus object_
  */
 double object_detection_to_double(const ObjectDetectionStatus object_detection);
 
+/**
+ * Whether the suction cup holds an object, at either pressure threshold.
+ * @param object_detection The enum.
+ * @return True if an object is detected at minimum or maximum pressure.
+ */
+bool is_sealed(const ObjectDetectionStatus object_detection);
+
 ///////////////////////////////////////////////////////////////////////////////
 /// Gripper fault status
 ///

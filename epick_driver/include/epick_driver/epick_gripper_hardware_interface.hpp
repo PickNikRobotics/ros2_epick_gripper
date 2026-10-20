@@ -67,6 +67,7 @@ struct State
 {
   double grip_cmd;
   double object_detection_status;
+  double seal;
 };
 
 // We use this structure to hold a thread-safe copy of our state interface values.
@@ -74,6 +75,7 @@ struct SafeState
 {
   std::atomic<double> grip_cmd;
   std::atomic<double> object_detection_status;
+  std::atomic<double> seal;
 };
 
 class EpickGripperHardwareInterface : public hardware_interface::SystemInterface
@@ -177,14 +179,15 @@ private:
   SafeCommand safe_gripper_cmd_{ default_driver_utils::regulate_action_to_double(
       GripperRegulateAction::StopVacuumGenerator) };
 
-  // This stores the double values of our GPIO state interfaces.
+  // This stores the double values of our state interfaces.
   State gripper_status_{ default_driver_utils::regulate_action_to_double(GripperRegulateAction::StopVacuumGenerator),
-                         default_driver_utils::object_detection_to_double(ObjectDetectionStatus::Unknown) };
+                         default_driver_utils::object_detection_to_double(ObjectDetectionStatus::Unknown), 0.0 };
 
-  // This stores thread-safe copies of our GPIO state interfaces values.
+  // This stores thread-safe copies of our state interfaces values.
   // This is required because a command interface cannot be linked to an atomic double.
-  SafeState safe_gripper_status_{ default_driver_utils::regulate_action_to_double(
-                                      GripperRegulateAction::StopVacuumGenerator),
-                                  default_driver_utils::object_detection_to_double(ObjectDetectionStatus::Unknown) };
+  SafeState safe_gripper_status_{
+    default_driver_utils::regulate_action_to_double(GripperRegulateAction::StopVacuumGenerator),
+    default_driver_utils::object_detection_to_double(ObjectDetectionStatus::Unknown), 0.0
+  };
 };
 }  // namespace epick_driver
